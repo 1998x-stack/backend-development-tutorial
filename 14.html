@@ -373,7 +373,7 @@ const resolvers = {
 </code></pre>
 
         <div class="warning">
-            <strong>⚠️ 踩坑故事：</strong>团队第一次上线 GraphQL 服务时，没有用 DataLoader。首页一个请求返回了 20 篇文章，每篇文章的评论数、作者信息、标签都需要单独查询。结果一个页面加载触发了 200+ 次数据库查询，数据库连接池直接被打满。加上 DataLoader 后，200+ 次查询减少到了 5 次。DataLoader 不是"可选的优化"，而是<strong>GraphQL 生产环境部署的必须组件</strong>。
+            <strong>⚠️ 常见坑（教学示意，非真实事故）：</strong>如果 GraphQL 服务没上 DataLoader，就会遇到典型的 N+1 问题：设想首页一个请求返回 20 篇文章，每篇文章的评论数、作者信息、标签都需要单独查询，一个页面加载就可能触发上百次数据库查询，数据库连接池很容易被打满。加上 DataLoader 后，这些查询会被合并成常数级批量查询。DataLoader 不是"可选的优化"，而是<strong>GraphQL 生产环境部署的必须组件</strong>。
         </div>
 
         <figure>
