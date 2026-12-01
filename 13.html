@@ -584,7 +584,7 @@ order, _ := client.GetOrder(ctx, &pb.GetOrderRequest{OrderId: "ORD123"})
 </code></pre>
 
         <div class="warning">
-            <strong>⚠️ 踩坑故事：</strong>第一次上线 gRPC 服务时，我们忘了配置 Keepalive。结果一个实例宕机了，负载均衡器还在继续往它转发请求，因为 HTTP/2 的长连接一直没断开。客户端收到了大量的 UNAVAILABLE 错误，花了很长时间才触发连接重连。教训：<strong>gRPC 必须配置合理的 Keepalive 和 Health Check</strong>——客户端的 <code>keepaliveTime</code> 设为 10 秒，服务端暴露 Health 服务供负载均衡器探测。
+            <strong>⚠️ 常见坑（教学示意，非真实事故）：</strong>如果上线 gRPC 服务时忘了配置 Keepalive，就会出现这样一种典型故障：某个实例宕机后，负载均衡器还在继续往它转发请求，因为 HTTP/2 的长连接一直没断开。客户端收到大量 UNAVAILABLE 错误，而且要等很久才会触发连接重连。教训：<strong>gRPC 必须配置合理的 Keepalive 和 Health Check</strong>——客户端的 <code>keepaliveTime</code> 设为 10 秒，服务端暴露 Health 服务供负载均衡器探测。
         </div>
 
         <p>gRPC 让服务间通信变得高效、可维护、类型安全。但它解决的是"后端和后端"之间的问题。当一个请求到达前端/移动端时，你面对的是完全不同的挑战——不同的客户端可能需要不同的数据格式、不同的字段组合、不同的查询深度。这就是我们下一章的主题——<strong>GraphQL 与 BFF 模式</strong>，看它们如何让前后端之间的数据交换更加灵活和高效。</p>
