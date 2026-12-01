@@ -258,10 +258,10 @@
         <table>
             <thead>
                 <tr>
-                    <th>维度</th>
-                    <th>传统 K8s 部署</th>
-                    <th>FaaS（如 Lambda）</th>
-                    <th>BaaS（如 Firebase）</th>
+                    <th scope="col">维度</th>
+                    <th scope="col">传统 K8s 部署</th>
+                    <th scope="col">FaaS（如 Lambda）</th>
+                    <th scope="col">BaaS（如 Firebase）</th>
                 </tr>
             </thead>
             <tbody>
@@ -433,7 +433,7 @@ resources:
         <p>部署命令就是 <code>serverless deploy</code>。几秒钟后，你的 API 就上线了。你不需要管理服务器，不需要配置 Nginx，不需要设置负载均衡——API Gateway 自动搞定这些。而且，如果这个短链接服务三个月都没有流量，你不需要为闲置的服务器付费——Lambda 只在被调用时计费。</p>
 
         <div class="warning">
-            <strong>踩坑故事：</strong>上面的代码看起来简单，但实际上线时我们遇到了一个经典问题——<strong>Lambda 在 VPC 内的冷启动时延增加了 5-10 秒</strong>。因为函数在 VPC 中需要创建 ENI（弹性网络接口），这个过程在冷启动时是同步的。我们选的 VPC 子网没有足够的可用 IP 地址，导致部分函数的冷启动超时。解决方案：使用 AWS 的 <code>Lambda HyperPlane</code>（或配置 VPC 代理），或者干脆只在不需要 VPC 的场景下使用 Lambda。如果你确实需要在 VPC 中运行 Lambda，<strong>确保子网有充足的 IP 地址余量，并启用预留并发</strong>。
+            <strong>设想一种典型情况（教学示意，非真实事故）：</strong>上面的代码看起来简单，但把 Lambda 放进 VPC 会遇到一个经典问题——<strong>Lambda 在 VPC 内冷启动时延明显增加</strong>。因为函数在 VPC 中需要创建 ENI（弹性网络接口），这个过程在冷启动时是同步的。如果子网的可用 IP 地址不足，部分函数的冷启动就会超时。解决方案：使用 AWS 的 <code>Lambda HyperPlane</code>（或配置 VPC 代理），或者干脆只在不需要 VPC 的场景下使用 Lambda。如果你确实需要在 VPC 中运行 Lambda，<strong>确保子网有充足的 IP 地址余量，并启用预留并发</strong>。
         </div>
 
         <h2>冷启动优化：预留并发、Lambda SnapStart、轻量化依赖</h2>
@@ -454,10 +454,10 @@ resources:
         <table>
             <thead>
                 <tr>
-                    <th>优化手段</th>
-                    <th>效果</th>
-                    <th>成本影响</th>
-                    <th>适用场景</th>
+                    <th scope="col">优化手段</th>
+                    <th scope="col">效果</th>
+                    <th scope="col">成本影响</th>
+                    <th scope="col">适用场景</th>
                 </tr>
             </thead>
             <tbody>
@@ -639,15 +639,15 @@ spec:
 
         <h2>Serverless 的隐藏成本：不只是函数执行时间</h2>
 
-        <p>很多团队选择 Serverless 时只看"每次调用几毛钱"的单价，却忽略了围绕 Serverless 带来的隐性成本。让我用 2026 年的实际数据来拆解一下：</p>
+        <p>很多团队选择 Serverless 时只看"每次调用几毛钱"的单价，却忽略了围绕 Serverless 带来的隐性成本。下面这张表按成本结构拆解（<strong>教学示意：表内金额是用于说明量级结构的假设值，不是任何厂商的实测账单，也未在本仓重算；真实数字请以各家最新价目表与自己的用量为准</strong>）：</p>
 
-        <table>
+        <table aria-label="Serverless 成本维度拆解（教学示意，金额为假设量级）">
             <thead>
                 <tr>
-                    <th>成本维度</th>
-                    <th>显性 / 隐性</th>
-                    <th>说明</th>
-                    <th>典型月费（中等规模）</th>
+                    <th scope="col">成本维度</th>
+                    <th scope="col">显性 / 隐性</th>
+                    <th scope="col">说明</th>
+                    <th scope="col">典型月费量级（假设，教学示意）</th>
                 </tr>
             </thead>
             <tbody>
@@ -672,7 +672,7 @@ spec:
                 <tr>
                     <td>VPC 资源费用</td>
                     <td>隐性</td>
-                    <td>Lambda 在 VPC 中需要 NAT Gateway 访问公网，每个 NAT Gateway $30+/月</td>
+                    <td>Lambda 在 VPC 中需要 NAT Gateway 访问公网，而 NAT Gateway 按小时计费，是一笔固定开销</td>
                     <td>$90-300</td>
                 </tr>
                 <tr>
@@ -701,6 +701,8 @@ spec:
                 </tr>
             </tbody>
         </table>
+
+        <p><em>表注：上表的金额区间是教学示意用的假设值，用来说明"隐性项会叠加"这一结构，不是实测结果，也未在本仓重算。</em></p>
 
         <p>设想一次成本对比（教学示意，以下金额与规模仅用于说明结构，不是实测结果）：一个中等规模的图片处理微服务从 K8s 迁到函数计算。K8s 侧成本主要是固定的实例费用；函数计算侧的"执行费用"看起来便宜得多，但真实账单还要加上 API 网关、数据传输、日志服务与 NAT 网关——这些常被忽略的项往往能把总成本抬回甚至超过原方案。此外还要算上团队适配函数约束（超时、临时存储、包体积）的一次性成本。</p>
 
