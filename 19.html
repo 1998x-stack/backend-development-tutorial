@@ -340,7 +340,7 @@ ENTRYPOINT ["/app"]</code></pre>
                 <rect x="470" y="66" width="330" height="150" rx="14" fill="#fff" stroke="#86efac"/>
                 <text x="635" y="92" text-anchor="middle" font-size="14" fill="#166534">runtime 阶段（distroless）</text>
                 <rect x="490" y="120" width="290" height="34" rx="7" fill="#dcfce7" stroke="#86efac"/><text x="635" y="142" text-anchor="middle" font-size="13">仅二进制 + 证书</text>
-                <text x="635" y="186" text-anchor="middle" font-size="12" fill="#475569">最终镜像≈80MB，无源码与编译器</text>
+                <text x="635" y="186" text-anchor="middle" font-size="12" fill="#475569">最终镜像只含二进制与证书，无源码与编译器</text>
                 <text x="420" y="238" text-anchor="middle" font-size="13" fill="#475569">最终镜像的体积只由 runtime 阶段决定，与 builder 无关</text>
             </svg>
             <figcaption>用 `FROM ... AS builder` 编译、只用 `COPY --from=builder` 拿走产物，工具链与源码都留在中间层。镜像越小，拉取越快、攻击面越小。</figcaption>
@@ -435,7 +435,7 @@ ENTRYPOINT ["/app"]</code></pre>
                 var size = BASES[base] + (multi ? 0 : TOOLCHAIN[base]) + PROD_DEPS + (prod ? 0 : DEV_DEPS);
                 var parts = ['基础 ' + BASES[base] + 'MB', multi ? '多阶段（丢弃构建工具链）' : '单阶段（含构建工具 ' + TOOLCHAIN[base] + 'MB）', prod ? '仅生产依赖 ' + PROD_DEPS + 'MB' : '含开发依赖 +' + DEV_DEPS + 'MB'];
                 out.textContent = LABEL[base] + '：' + parts.join(' + ') + ' → 约 ' + size + 'MB。' +
-                    (size <= 130 ? ' 已接近瘦身目标区。' : size >= 1000 ? ' 这正是“1.2GB 镜像”的由来。' : '');
+                    (size <= 130 ? ' 已接近瘦身目标区。' : size >= 1000 ? ' 体积偏大，值得按上面的清单逐步瘦身。' : '');
             }
             baseBtns.concat(optBtns).forEach(function (b) {
                 b.addEventListener('click', function () {
