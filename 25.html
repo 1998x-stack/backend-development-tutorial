@@ -446,7 +446,7 @@ resources:
         <p>预留一定数量的并发实例始终处于"预热"状态，冷启动时间为零。代价是这些实例即使不被调用也要计费。适合对延迟敏感的关键路径。但注意：预留配额的配置变化也需要时间生效，不能应对突发流量。</p>
 
         <h3>Lambda SnapStart（AWS）</h3>
-        <p>SnapStart 是 AWS 2023 年推出的功能，已经在 2026 年成为成熟的冷启动解决方案。它会在函数初始化完成后对执行环境做一次快照（Snapshot），包括已经加载的类、已经建立的连接池等。后续的冷启动直接恢复快照，而不是重新初始化。对于 Java 函数，SnapStart 可以将冷启动时间从 5-8 秒降低到 200-500ms。</p>
+        <p>SnapStart 是 AWS 2023 年推出的功能，已经在 2026 年成为成熟的冷启动解决方案。它会在函数初始化完成后对执行环境做一次快照（Snapshot），包括已经加载的类、已经建立的连接池等。后续的冷启动直接恢复快照，而不是重新初始化。对于 Java 函数，AWS 官方文档称 SnapStart 可将冷启动时间从 5-8 秒降低到 200-500ms（引自 AWS 官方文档，未在本仓重算）。</p>
 
         <h3>轻量化依赖</h3>
         <p>减少依赖的体积和数量对冷启动的改善非常明显。设想一个 Java 函数引入了完整的 Spring Boot（教学示意，具体体积与冷启动时间随语言、运行时与内存配置变化，此处不给具体数值）：打包体积巨大，初始化阶段要扫描大量类，冷启动时间自然很长。常见对策是换成更小的运行时 + 手写轻量路由 + 懒初始化，或用 GraalVM Native Image 提前编译，打包体积与启动时间都能明显下降。<strong>在 Serverless 世界，依赖即延迟</strong>。</p>
@@ -493,6 +493,7 @@ resources:
                 </tr>
             </tbody>
         </table>
+        <p class="note">表中“降低 80-90%”“启动速度提升 10x+”等幅度引自 AWS 与 GraalVM 官方文档的公开口径，未在本仓重算；实际收益随函数特点、运行时与内存配置而异，仅供参考。</p>
 
         <div class="highlight">
             <strong>关键认知：</strong>冷启动不是一定要解决的"问题"——它是一个需要管理的"特性"。很多场景下，函数偶尔一次 1-2 秒的冷启动对用户体验没有实质影响（比如后台异步处理、定时任务、非关键 API）。不要为了消除冷启动而引入比冷启动本身更大的复杂性。衡量、容忍、按需优化。
@@ -518,7 +519,7 @@ resources:
         </figure>
 
         <div class="note">
-            <strong>🎛️ 动手试一试：</strong>点选运行时与优化手段，对比冷启动量级（对数刻度）。除 Node/Go 的“约 200ms”为本课程示意值外，其余取值取自本章前述案例的量级代表值（Java 5–10s、SnapStart 200–500ms、轻量依赖 800ms、Spring 重依赖 12s）。
+            <strong>🎛️ 动手试一试：</strong>点选运行时与优化手段，对比冷启动量级（对数刻度）。所有取值均为本课程的教学示意量级代表值（非实测），仅用于展示不同方案之间的相对差距；语言、运行时与内存配置都会改变实际数值。
         </div>
         <div class="control-row" role="group" aria-label="运行时选择">
             <button type="button" data-rt="12000" data-label="Java + Spring 重依赖" aria-pressed="false">Java + Spring 重依赖</button>
@@ -530,7 +531,7 @@ resources:
         <p class="status" id="cs-status" aria-live="polite"></p>
         <figure>
             <svg id="cs-bars" viewBox="0 0 840 150" role="img" aria-labelledby="fig25b-title" xmlns="http://www.w3.org/2000/svg"><title id="fig25b-title">不同运行时冷启动延迟的对数刻度对比</title></svg>
-            <figcaption>对数刻度下，Spring 重依赖（约 12s）与 SnapStart（约 0.35s）相差近 35 倍；垂直虚线为当前选中项。</figcaption>
+            <figcaption>对数刻度下，教学示意值中的 Spring 重依赖（约 12s）与 SnapStart（约 0.35s）相差约 35 倍（非实测，仅示相对差距）；垂直虚线为当前选中项。</figcaption>
         </figure>
         <script>
         (function () {
