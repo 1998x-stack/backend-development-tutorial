@@ -228,7 +228,7 @@
 
         <header class="article-header">
             <h1>第 19 章 · Docker 深入与实践</h1>
-            <p class="dek">“在我机器上能跑”的终结者。本章讲清 Image / Container / Volume / Network，用多阶段构建与层缓存把镜像从 1.2GB 瘦到 80MB。</p>
+            <p class="dek">“在我机器上能跑”的终结者。本章讲清 Image / Container / Volume / Network，用多阶段构建与层缓存把镜像从“什么都在里面”砍到“只留产物”。</p>
         </header>
 
         <h2>开篇："在我机器上能跑"——Docker 如何终结这句名言</h2>
@@ -346,11 +346,11 @@ ENTRYPOINT ["/app"]</code></pre>
             <figcaption>用 `FROM ... AS builder` 编译、只用 `COPY --from=builder` 拿走产物，工具链与源码都留在中间层。镜像越小，拉取越快、攻击面越小。</figcaption>
         </figure>
 
-        <h2>镜像瘦身实战：从 1.2GB 到 80MB</h2>
+        <h2>镜像瘦身实战：先看清体积从哪来</h2>
 
-        <p>我见过最夸张的一个项目——一个用 Node.js 写的内部工具，Docker 镜像 1.2GB。每次 CI 构建要 8 分钟，镜像拉取要 2 分钟，开发机磁盘很快被撑爆，更可怕的是安全扫描报告里有 300 多个高危漏洞——大部分来自基础镜像中根本用不到的包。</p>
+        <p>设想一个常见的反面例子（教学示意）：一个用 Node.js 写的内部工具，镜像体积很大。它的代价不仅仅是磁盘：CI 每次构建都要反复上传下载大体积层，镜像拉取慢，开发机磁盘很快被占满；更麻烦的是安全扫描报告里一大堆漏洞——大部分来自基础镜像里根本用不到的包。</p>
 
-        <p>经过三轮优化：选择 Alpine 基础镜像 → 多阶段构建移除构建依赖 → 只安装生产依赖，最终镜像大小为 80MB，减少了 93%。构建时间降到 45 秒，安全漏洞从 300+ 降到 3 个（且都是 Alpine 内置的低危问题）。这个优化过程演示了镜像瘦身的核心思路：<strong>能不装的东西，坚决不装</strong>。</p>
+        <p>典型的优化路径是：选更小的基础镜像 → 用多阶段构建移除构建依赖 → 只安装生产依赖。能瘦到多少取决于应用本身，本页的交互向导会在下文帮你估算并看清楚每一步的收益。核心思路始终是：<strong>能不装的东西，坚决不装</strong>。</p>
 
         <p>基础镜像的选择是镜像瘦身的第一关。下面是你最常见的几个选项：</p>
 
@@ -404,11 +404,11 @@ ENTRYPOINT ["/app"]</code></pre>
         </table>
 
         <div class="warning">
-            <strong>⚠️ 一个真实的教训：</strong>我曾经把一个生产服务从 Ubuntu 基础镜像切换到 Alpine，结果线上出了诡异的 DNS 解析超时。排查了一天才发现——Alpine 用的 musl libc 跟 glibc 在 DNS 解析行为上有细微差异，导致 gRPC 的健康检查间歇性失败。这个教训告诉我们：<strong>切换基础镜像不是单纯比大小，必须充分测试运行时行为</strong>。特别是涉及 CGO 调用、DNS 解析、系统时间处理的场景，Alpine 的行为可能与 Ubuntu/Debian 不一致。
+            <strong>⚠️ 切换基础镜像的隐藏风险：</strong>把生产服务从 Ubuntu/Debian 基础镜像切到 Alpine 时，最常见的坑不是体积而是 libc：Alpine 用的是 musl libc，它在 DNS 解析、系统时间处理等细节上与 glibc 存在差异，可能导致 gRPC 健康检查、CGO 调用等间歇性异常。所以：<strong>切换基础镜像不是单纯比大小，必须充分测试运行时行为</strong>。
         </div>
 
         <div class="note">
-            <strong>🎛️ 动手试一试：</strong>镜像体积是“基础镜像 + 依赖 + 构建工具链”的叠加。切换基础镜像、开关多阶段构建与生产依赖裁剪，估算最终大小（教学示意，按典型 Node 应用取值；仓库中的真实案例为 1.2GB → 80MB）。
+            <strong>🎛️ 动手试一试：</strong>镜像体积是“基础镜像 + 依赖 + 构建工具链”的叠加。切换基础镜像、开关多阶段构建与生产依赖裁剪，估算最终大小（教学示意，按典型 Node 应用取值）。
         </div>
         <div class="control-row" role="group" aria-label="基础镜像选择">
             <button type="button" data-base="standard" aria-pressed="true">node:23 标准版</button>
